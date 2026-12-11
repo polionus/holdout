@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_ndw74"]
+
+[resource]
+script = ExtResource("1_ndw74")
+id = "howler"
+display_name = "Howler .50"
+damage = 300.0
+headshot_multiplier = 2.5
+fire_rate = 2.2
+spread_degrees = 0.8
+magazine_size = 6
+reserve_ammo = 48
+reload_time = 2.4
+recoil = 0.5
+upgraded_name = "Howler Banshee"
+placeholder_color = Color(0.6, 0.6, 0.62, 1)
+placeholder_length = 0.3

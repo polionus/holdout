@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_tepcb"]
+
+[resource]
+script = ExtResource("1_tepcb")
+id = "longbow"
+display_name = "Longbow DMR"
+damage = 150.0
+headshot_multiplier = 3.0
+fire_rate = 3.0
+spread_degrees = 0.4
+magazine_size = 10
+reserve_ammo = 60
+reload_time = 2.6
+recoil = 0.35
+upgraded_name = "Longbow Skypiercer"
+placeholder_color = Color(0.18, 0.2, 0.16, 1)
+placeholder_length = 0.8

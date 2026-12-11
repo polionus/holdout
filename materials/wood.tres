@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wood/weathered_brown_planks_albedo.jpg" id="1_cs2yq"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wood/weathered_brown_planks_ao.jpg" id="2_ronmi"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wood/weathered_brown_planks_normal.jpg" id="3_8ar1w"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wood/weathered_brown_planks_roughness.jpg" id="4_h0s00"]
+
+[resource]
+albedo_texture = ExtResource("1_cs2yq")
+roughness_texture = ExtResource("4_h0s00")
+normal_enabled = true
+normal_texture = ExtResource("3_8ar1w")
+ao_enabled = true
+ao_texture = ExtResource("2_ronmi")
+uv1_scale = Vector3(0.5555556, 0.5555556, 0.5555556)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

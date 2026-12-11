@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_kmqjq"]
+
+[resource]
+script = ExtResource("1_kmqjq")
+id = "raptor"
+display_name = "Raptor Bolt Sniper"
+damage = 600.0
+headshot_multiplier = 4.0
+fire_rate = 1.0
+spread_degrees = 0.2
+magazine_size = 5
+reserve_ammo = 40
+reload_time = 3.2
+recoil = 0.8
+box_weight = 0.6
+upgraded_name = "Raptor Deadeye"
+placeholder_color = Color(0.2, 0.17, 0.12, 1)
+placeholder_length = 0.9

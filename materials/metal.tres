@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/textures/metal/rusty_metal_02_albedo.jpg" id="1_ge8tb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/metal/rusty_metal_02_ao.jpg" id="2_0dmr2"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/metal/rusty_metal_02_normal.jpg" id="3_qiwqb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/metal/rusty_metal_02_roughness.jpg" id="4_qhvuk"]
+
+[resource]
+albedo_texture = ExtResource("1_ge8tb")
+metallic = 0.4
+roughness_texture = ExtResource("4_qhvuk")
+normal_enabled = true
+normal_texture = ExtResource("3_qiwqb")
+ao_enabled = true
+ao_texture = ExtResource("2_0dmr2")
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

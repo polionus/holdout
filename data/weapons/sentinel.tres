@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_ic6sm"]
+
+[resource]
+script = ExtResource("1_ic6sm")
+id = "sentinel"
+display_name = "Sentinel Rifle"
+damage = 55.0
+fire_rate = 10.0
+automatic = true
+spread_degrees = 1.6
+magazine_size = 30
+reserve_ammo = 180
+reload_time = 2.3
+recoil = 0.12
+upgraded_name = "Sentinel Vanguard"
+placeholder_color = Color(0.25, 0.27, 0.2, 1)
+placeholder_length = 0.65

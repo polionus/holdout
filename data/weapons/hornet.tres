@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_1n0dj"]
+
+[resource]
+script = ExtResource("1_1n0dj")
+id = "hornet"
+display_name = "Hornet SMG"
+damage = 35.0
+fire_rate = 12.0
+automatic = true
+spread_degrees = 2.2
+magazine_size = 30
+reserve_ammo = 150
+reload_time = 2.0
+recoil = 0.08
+upgraded_name = "Hornet Swarm"
+placeholder_length = 0.4

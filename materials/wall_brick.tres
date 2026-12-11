@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wall_brick/red_brick_03_albedo.jpg" id="1_w5b3u"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wall_brick/red_brick_03_ao.jpg" id="2_8o5m0"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wall_brick/red_brick_03_normal.jpg" id="3_01wq7"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/wall_brick/red_brick_03_roughness.jpg" id="4_nv3cm"]
+
+[resource]
+albedo_texture = ExtResource("1_w5b3u")
+roughness_texture = ExtResource("4_nv3cm")
+normal_enabled = true
+normal_texture = ExtResource("3_01wq7")
+ao_enabled = true
+ao_texture = ExtResource("2_8o5m0")
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

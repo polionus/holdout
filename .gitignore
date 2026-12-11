@@ -1,0 +1,9 @@
+# Godot cache
+.godot/
+*.tmp
+
+# macOS
+.DS_Store
+
+# Mixamo files may not be redistributed. Download them yourself (see ASSETS.md).
+assets/zombies/

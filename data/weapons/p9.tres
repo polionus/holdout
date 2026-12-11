@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_mawkc"]
+
+[resource]
+script = ExtResource("1_mawkc")
+id = "p9"
+display_name = "P9 Sidearm"
+spread_degrees = 1.2
+reload_time = 1.4
+in_mystery_box = false
+upgraded_name = "P9 Hellcat"
+placeholder_color = Color(0.15, 0.15, 0.17, 1)
+placeholder_length = 0.22

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/zombies/zombie.gd" id="1_1vlb3"]
+
+[node name="Zombie" type="CharacterBody3D" unique_id=1240247945]
+script = ExtResource("1_1vlb3")
