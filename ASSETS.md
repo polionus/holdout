@@ -13,7 +13,7 @@ CC-BY licenses require attribution.
 | Guns | [Sketchfab](https://sketchfab.com), filtered to *Downloadable* + CC-BY or CC0 | per model | Sketchfab (free) |
 | Wall/floor textures (**done**) | [Poly Haven](https://polyhaven.com/textures), [ambientCG](https://ambientcg.com) | CC0 | none |
 | Night sky HDRI (**done**) | [Poly Haven HDRIs](https://polyhaven.com/hdris) | CC0 | none |
-| Props (barrels, crates, furniture) | [Poly Haven models](https://polyhaven.com/models), Sketchfab | CC0 / per model | none / Sketchfab |
+| Props (**done**) | [Poly Haven models](https://polyhaven.com/models) | CC0 | none |
 | Sounds | [Freesound](https://freesound.org) (check each file's license), [Sonniss GDC bundles](https://sonniss.com/gameaudiogdc) | per file / royalty-free | Freesound (free) |
 
 ---
@@ -81,56 +81,59 @@ reaper, howler, thrasher, raptor):
 Optional: free first-person arms are rare. Search Sketchfab for "fps arms
 rigged" (CC-BY). Without arms the floating guns look fine for a prototype.
 
-## 3. Map surfaces and sky (done)
+## 3. Map surfaces, sky and props (done)
 
-These are already downloaded from Poly Haven (CC0) and applied:
+All downloaded from Poly Haven (CC0) and in the repository; CREDITS.md lists
+every file and author.
 
 | Material | Texture |
 |---|---|
-| `floor_tile.tres` | Floor Tiles 06 |
-| `floor_asphalt.tres` | Asphalt 02 |
-| `floor_concrete.tres` | Concrete Floor Worn 001 |
-| `wall_plaster.tres` | Painted Plaster Wall |
-| `wall_brick.tres` | Red Brick 03 |
-| `wall_concrete.tres` | Cracked Concrete Wall |
-| `wood.tres` | Weathered Brown Planks |
-| `metal.tres` | Rusty Metal 02 |
+| `floor_tile.tres` | Floor Tiles 06 (4K) |
+| `floor_asphalt.tres` | Asphalt 02 (4K) |
+| `floor_concrete.tres`, `wall_concrete.tres` | Concrete Floor Worn 001 (4K) |
+| `wall_plaster.tres` | Painted Plaster Wall (4K) |
+| `wall_brick.tres` | Red Brick 03 (4K) |
+| `wood.tres` | Weathered Brown Planks (2K) |
+| `metal.tres` | Rusty Metal 02 (2K) |
 | Sky | Moonlit Golf (2K HDRI) |
 
-The files are in `assets/environment/`. `tools/apply_environment.gd` wired them
-in: albedo, OpenGL normal, roughness and AO maps on world-aligned triplanar
-materials, scaled to each texture's real-world size. It also put the HDRI on
-the sky, lighting the scene. To swap one, download another Poly Haven texture
-into the same folder, change its id in that script, and run it again:
+Textures are in `assets/environment/textures/`, props (46 glTF models at 2K)
+in `assets/environment/props/<id>/`.
+
+- `tools/apply_environment.gd` builds the materials from the textures
+  (albedo, OpenGL normal, roughness and AO on world-aligned triplanar UVs,
+  scaled to each texture's real-world size). To swap a texture, download
+  another Poly Haven set into the material's folder, change its id in the
+  script, and run it again.
+- `tools/build_map.gd` builds `scenes/main.tscn`: walls, roofs, every prop
+  placement, lights, sky, fog and the gameplay objects. To move or add a prop,
+  edit the list in `_prop_list()` there and rerun it.
 
 ```bash
 godot --headless --path . --script res://tools/apply_environment.gd
+godot --headless --path . --script res://tools/build_map.gd
 ```
 
-To tune the look by hand, open `scenes/main.tscn` → **WorldEnvironment**: sky
-brightness is the Sky material's **Energy Multiplier**, overall night light
-is **Ambient Light → Energy**, and fog is **Fog → Density**.
+When you add texture files, set them to **VRAM Compressed** with **Mipmaps**
+on in the Import dock (and **Normal Map: Enable** for normal maps). Otherwise
+they shimmer and use a lot of memory.
 
-When you add new texture files, set them to **VRAM Compressed** with
-**Mipmaps** on in the Import dock (and **Normal Map: Enable** for normal maps).
-Otherwise they shimmer and use a lot of memory.
+## 4. Machines, the box and doors (done)
 
-## 4. Machines, the box and doors
+The prefabs in `scenes/prefabs/` now use Poly Haven models: the mystery box is
+a Wooden Military Crate (its lid opens), the Arc Forge is built on an Old
+Military Compressor, and doors are a Large Iron Gate whose halves slide
+apart. Perk machines are still simple cabinets; a vending-machine model can
+replace the meshes under **Model**. Keep `Model/Label`, `Model/Body`,
+`Model/Light`, `InteractShape` and the perk machine's `Model/Panel`: the
+scripts find them by name. `tools/bootstrap.gd` regenerates these prefabs.
 
-Each machine is a prefab in `scenes/prefabs/`. Open one and replace the meshes
-under the **Model** node with a real model: a vending machine for the perks, a
-wooden weapon crate for the mystery box, industrial machinery for the forge,
-boarded-up planks for the doors. **Keep** `Model/Label`, `Model/Body` (the
-collider; resize its shape to fit), `Model/Light` and `InteractShape`. The
-scripts find those by name. The perk machine recolours `Model/Panel` per perk,
-so either keep a mesh named `Panel` or skip the colour.
+## 5. More props
 
-## 5. Props
-
-Drag `.glb` props from Poly Haven into `scenes/main.tscn` under
-**Level/Geometry**. For anything zombies should walk around, select its mesh →
-**Mesh** menu → **Create Collision Shape** (static body). The navigation mesh
-is rebuilt from static colliders every time the level loads.
+Add a Poly Haven model id to `_prop_list()` in `tools/build_map.gd` after
+downloading it into `assets/environment/props/<id>/`; the tool adds a
+collider fitted to its bounds, and the navigation mesh is rebuilt from
+colliders every time the level loads.
 
 ## 6. Sounds
 

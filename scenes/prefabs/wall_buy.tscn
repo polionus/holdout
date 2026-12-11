@@ -13,25 +13,25 @@ size = Vector3(1.3, 0.55, 0.02)
 [sub_resource type="BoxShape3D" id="BoxShape3D_dox1x"]
 size = Vector3(1.6, 1.4, 1.4)
 
-[node name="WallBuy" type="Area3D" unique_id=1564459937]
+[node name="WallBuy" type="Area3D" unique_id=924736088]
 script = ExtResource("1_vbop6")
 
-[node name="Model" type="Node3D" parent="." unique_id=535999788]
+[node name="Model" type="Node3D" parent="." unique_id=1280021615]
 
-[node name="Outline" type="MeshInstance3D" parent="Model" unique_id=1366010264]
+[node name="Outline" type="MeshInstance3D" parent="Model" unique_id=740337030]
 material_override = SubResource("StandardMaterial3D_4jgww")
 mesh = SubResource("BoxMesh_mf1ln")
 
-[node name="GunSlot" type="Node3D" parent="Model" unique_id=1141148692]
+[node name="GunSlot" type="Node3D" parent="Model" unique_id=629566508]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.08)
 
-[node name="Label" type="Label3D" parent="Model" unique_id=945462271]
+[node name="Label" type="Label3D" parent="Model" unique_id=1591207996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.1)
 pixel_size = 0.004
 modulate = Color(1, 0.95, 0.85, 1)
 text = "WALL WEAPON"
 outline_size = 10
 
-[node name="InteractShape" type="CollisionShape3D" parent="." unique_id=800324431]
+[node name="InteractShape" type="CollisionShape3D" parent="." unique_id=1691333127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0.7)
 shape = SubResource("BoxShape3D_dox1x")

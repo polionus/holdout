@@ -1,25 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/interactables/upgrade_machine.gd" id="1_c52rd"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1n0l1"]
-albedo_color = Color(0.22, 0.22, 0.24, 1)
-metallic = 0.85
-roughness = 0.35
-
-[sub_resource type="BoxMesh" id="BoxMesh_xixds"]
-size = Vector3(1, 0.9, 2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s41pa"]
-albedo_color = Color(0.08, 0.08, 0.09, 1)
-metallic = 0.6
-roughness = 0.5
-
-[sub_resource type="BoxMesh" id="BoxMesh_5o7yn"]
-size = Vector3(0.8, 0.12, 1.4)
+[ext_resource type="Script" path="res://scripts/interactables/upgrade_machine.gd" id="1_xixds"]
+[ext_resource type="PackedScene" path="res://assets/environment/props/old_military_compressor/old_military_compressor_2k.gltf" id="2_s41pa"]
+[ext_resource type="Material" path="res://materials/metal.tres" id="3_5o7yn"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_17fld"]
-size = Vector3(0.2, 1.6, 0.2)
+size = Vector3(0.1, 1.2, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8wuag"]
 albedo_color = Color(0.6, 0.2, 1, 1)
@@ -28,10 +14,10 @@ emission = Color(0.6, 0.2, 1, 1)
 emission_energy_multiplier = 2.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_03nhq"]
-size = Vector3(0.26, 0.6, 0.26)
+size = Vector3(0.2, 0.5, 0.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_6kj53"]
-size = Vector3(0.2, 1.6, 0.2)
+size = Vector3(0.1, 1.2, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hyp4o"]
 albedo_color = Color(0.6, 0.2, 1, 1)
@@ -40,64 +26,60 @@ emission = Color(0.6, 0.2, 1, 1)
 emission_energy_multiplier = 2.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_alrts"]
-size = Vector3(0.26, 0.6, 0.26)
+size = Vector3(0.2, 0.5, 0.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_5vmfe"]
-size = Vector3(0.3, 0.15, 1.9)
+size = Vector3(0.18, 0.1, 1.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mv8up"]
-size = Vector3(1, 1, 2)
+size = Vector3(0.7, 1.18, 1.7)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bc4kv"]
 size = Vector3(1.8, 2, 2.4)
 
-[node name="UpgradeMachine" type="Area3D" unique_id=8751496]
-script = ExtResource("1_c52rd")
+[node name="UpgradeMachine" type="Area3D" unique_id=205899512]
+script = ExtResource("1_xixds")
 
-[node name="Model" type="Node3D" parent="." unique_id=1693764966]
+[node name="Model" type="Node3D" parent="." unique_id=1761481926]
 
-[node name="Base" type="MeshInstance3D" parent="Model" unique_id=1051397956]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-material_override = SubResource("StandardMaterial3D_1n0l1")
-mesh = SubResource("BoxMesh_xixds")
+[node name="Compressor" type="Node3D" parent="Model" unique_id=221646178]
 
-[node name="Anvil" type="MeshInstance3D" parent="Model" unique_id=1248391512]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0)
-material_override = SubResource("StandardMaterial3D_s41pa")
-mesh = SubResource("BoxMesh_5o7yn")
+[node name="Model" type="Node3D" parent="Model/Compressor" unique_id=1796949457 instance=ExtResource("2_s41pa")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42198482, 0.0016261768, 4.2188168)
 
-[node name="Pillar0" type="MeshInstance3D" parent="Model" unique_id=1081600073]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -0.85)
-material_override = SubResource("StandardMaterial3D_1n0l1")
+[node name="Pillar0" type="MeshInstance3D" parent="Model" unique_id=1549827737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, -0.7)
+material_override = ExtResource("3_5o7yn")
 mesh = SubResource("BoxMesh_17fld")
 
-[node name="Coil0" type="MeshInstance3D" parent="Model" unique_id=488560593]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -0.85)
+[node name="Coil0" type="MeshInstance3D" parent="Model" unique_id=2090908024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, -0.7)
 material_override = SubResource("StandardMaterial3D_8wuag")
 mesh = SubResource("BoxMesh_03nhq")
 
-[node name="Pillar1" type="MeshInstance3D" parent="Model" unique_id=1846056699]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0.85)
-material_override = SubResource("StandardMaterial3D_1n0l1")
+[node name="Pillar1" type="MeshInstance3D" parent="Model" unique_id=1616954554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0.7)
+material_override = ExtResource("3_5o7yn")
 mesh = SubResource("BoxMesh_6kj53")
 
-[node name="Coil1" type="MeshInstance3D" parent="Model" unique_id=299053569]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0.85)
+[node name="Coil1" type="MeshInstance3D" parent="Model" unique_id=991004490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, 0.7)
 material_override = SubResource("StandardMaterial3D_hyp4o")
 mesh = SubResource("BoxMesh_alrts")
 
-[node name="Bridge" type="MeshInstance3D" parent="Model" unique_id=516416047]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
-material_override = SubResource("StandardMaterial3D_1n0l1")
+[node name="Bridge" type="MeshInstance3D" parent="Model" unique_id=1876058712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.43, 0)
+material_override = ExtResource("3_5o7yn")
 mesh = SubResource("BoxMesh_5vmfe")
 
-[node name="Light" type="OmniLight3D" parent="Model" unique_id=1795171087]
+[node name="Light" type="OmniLight3D" parent="Model" unique_id=1357872783]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.6, 0)
 light_color = Color(0.6, 0.2, 1, 1)
-light_energy = 1.5
+light_energy = 0.8
+omni_range = 3.5
 
-[node name="Label" type="Label3D" parent="Model" unique_id=611557652]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+[node name="Label" type="Label3D" parent="Model" unique_id=1313749296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
 pixel_size = 0.004
 billboard = 2
 modulate = Color(1, 0.95, 0.85, 1)
@@ -105,13 +87,13 @@ text = "ARC FORGE"
 font_size = 40
 outline_size = 10
 
-[node name="Body" type="StaticBody3D" parent="Model" unique_id=1738532867]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+[node name="Body" type="StaticBody3D" parent="Model" unique_id=1397166796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.59, 0)
 collision_mask = 0
 
-[node name="@CollisionShape3D@4" type="CollisionShape3D" parent="Model/Body" unique_id=500934302]
+[node name="@CollisionShape3D@4" type="CollisionShape3D" parent="Model/Body" unique_id=82895089]
 shape = SubResource("BoxShape3D_mv8up")
 
-[node name="InteractShape" type="CollisionShape3D" parent="." unique_id=1421852282]
+[node name="InteractShape" type="CollisionShape3D" parent="." unique_id=1149661131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1, 0)
 shape = SubResource("BoxShape3D_bc4kv")

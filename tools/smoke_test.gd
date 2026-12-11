@@ -79,7 +79,7 @@ func _run() -> void:
 	door.interact(player)
 	_check(_game.is_zone_unlocked("courtyard"), "door unlocks courtyard")
 	await _wait(1.5)
-	_check(not is_instance_valid(door), "door removed after opening")
+	_check(door.collision_layer == 0 and door.get_node_or_null("Model/Body") == null, "door opens (collider and prompt removed)")
 
 	var wall = ix.get_node("WallBuy_Hornet")
 	wall.interact(player)

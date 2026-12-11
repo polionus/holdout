@@ -18,20 +18,22 @@ var _light: OmniLight3D
 
 
 func build_visuals() -> void:
+	# An old military compressor (Poly Haven) with two glowing coils on top.
 	var model := _make_model_root()
-	var steel := mat(Color(0.22, 0.22, 0.24), 0.85, 0.35)
-	var dark := mat(Color(0.08, 0.08, 0.09), 0.6, 0.5)
-	_mesh_box(model, Vector3(1.0, 0.9, 2.0), Vector3(0, 0.45, 0), steel, "Base")
-	_mesh_box(model, Vector3(0.8, 0.12, 1.4), Vector3(0, 0.96, 0), dark, "Anvil")
+	var base := PropUtils.make_prop("old_military_compressor", {"name": "Compressor", "collide": false})
+	_own(base, model)
+	base.get_node("Model").owner = self
+	var steel: Material = load("res://materials/metal.tres")
+	var top := 1.18
 	for i in 2:
-		var z := -0.85 if i == 0 else 0.85
-		_mesh_box(model, Vector3(0.2, 1.6, 0.2), Vector3(0, 1.7, z), steel, "Pillar%d" % i)
-		_mesh_box(model, Vector3(0.26, 0.6, 0.26), Vector3(0, 1.8, z), glow(Color(0.6, 0.2, 1.0), 2.5), "Coil%d" % i)
-	_mesh_box(model, Vector3(0.3, 0.15, 1.9), Vector3(0, 2.55, 0), steel, "Bridge")
-	_make_light(model, Vector3(0.5, 1.6, 0), Color(0.6, 0.2, 1.0), 1.5, 5.0)
-	var label := _make_label(model, Vector3(0, 3.0, 0), 40)
+		var z := -0.7 if i == 0 else 0.7
+		_mesh_box(model, Vector3(0.1, 1.2, 0.1), Vector3(0, top + 0.6, z), steel, "Pillar%d" % i)
+		_mesh_box(model, Vector3(0.2, 0.5, 0.2), Vector3(0, top + 0.7, z), glow(Color(0.6, 0.2, 1.0), 2.5), "Coil%d" % i)
+	_mesh_box(model, Vector3(0.18, 0.1, 1.6), Vector3(0, top + 1.25, 0), steel, "Bridge")
+	_make_light(model, Vector3(0.5, 1.6, 0), Color(0.6, 0.2, 1.0), 0.8, 3.5)
+	var label := _make_label(model, Vector3(0, 2.9, 0), 40)
 	label.text = "ARC FORGE"
-	_static_box(model, Vector3(1.0, 1.0, 2.0), Vector3(0, 0.5, 0))
+	_static_box(model, Vector3(0.7, top, 1.7), Vector3(0, top * 0.5, 0))
 	_interact_shape(Vector3(1.8, 2.0, 2.4), Vector3(0.4, 1.0, 0))
 
 
@@ -87,9 +89,9 @@ func _upgraded_name() -> String:
 
 func _process(delta: float) -> void:
 	if _light:
-		var pulse := 1.5
+		var pulse := 0.8
 		if _state == State.WORKING:
-			pulse = 2.0 + sin(Time.get_ticks_msec() * 0.02) * 1.5
+			pulse = 1.6 + sin(Time.get_ticks_msec() * 0.02) * 1.0
 		_light.light_energy = pulse
 	match _state:
 		State.WORKING:
@@ -115,7 +117,7 @@ func _show(upgraded: bool) -> void:
 	if _display:
 		_display.queue_free()
 	_display = WeaponVisuals.make_world_model(_stored.data, upgraded)
-	_display.position = Vector3(0, 1.3, 0)
+	_display.position = Vector3(0, 1.5, 0)
 	add_child(_display)
 
 

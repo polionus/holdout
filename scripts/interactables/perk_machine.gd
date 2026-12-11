@@ -12,11 +12,11 @@ var _info: Dictionary = {}
 
 func build_visuals() -> void:
 	var model := _make_model_root()
-	var shell := mat(Color(0.14, 0.14, 0.16), 0.7, 0.35)
+	var shell: Material = load("res://materials/metal.tres")
 	_mesh_box(model, Vector3(1.1, 2.1, 0.8), Vector3(0, 1.05, 0), shell, "Cabinet")
 	_mesh_box(model, Vector3(0.9, 1.2, 0.02), Vector3(0, 1.3, 0.405), glow(Color(1, 1, 1), 1.5), "Panel")
 	_mesh_box(model, Vector3(0.35, 0.2, 0.1), Vector3(0, 0.35, 0.42), mat(Color(0.05, 0.05, 0.05)), "Slot")
-	_make_light(model, Vector3(0, 1.4, 0.9), Color(1, 1, 1), 1.2, 4.0)
+	_make_light(model, Vector3(0, 1.4, 0.9), Color(1, 1, 1), 0.7, 3.0)
 	var label := _make_label(model, Vector3(0, 2.4, 0.2), 36)
 	label.text = "PERK"
 	_static_box(model, Vector3(1.1, 2.1, 0.8), Vector3(0, 1.05, 0))

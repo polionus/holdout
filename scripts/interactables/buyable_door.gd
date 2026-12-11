@@ -10,15 +10,18 @@ extends Interactable
 var _opened := false
 
 
+const GATE_LEFT := "Model/Gate/large_iron_gate_left_door"
+const GATE_RIGHT := "Model/Gate/large_iron_gate_right_door"
+const GATE_BOLT := "Model/Gate/large_iron_gate_bolt"
+
+
+## A 3 m sliding iron gate (Poly Haven "large_iron_gate"). Its two halves
+## slide into the walls when bought.
 func build_visuals() -> void:
 	var model := _make_model_root()
-	var wood := mat(Color(0.35, 0.24, 0.14), 0.0, 0.9)
-	var metal := mat(Color(0.2, 0.2, 0.2), 0.8, 0.4)
-	for i in 5:
-		var plank := _mesh_box(model, Vector3(3.0, 0.5, 0.12), Vector3(0, 0.35 + i * 0.6, 0), wood, "Plank%d" % i)
-		plank.rotation.z = (randf() - 0.5) * 0.08
-	_mesh_box(model, Vector3(0.12, 3.0, 0.2), Vector3(-1.2, 1.5, 0.08), metal, "BraceL")
-	_mesh_box(model, Vector3(0.12, 3.0, 0.2), Vector3(1.2, 1.5, 0.08), metal, "BraceR")
+	var gate := PropUtils.instantiate("large_iron_gate")
+	gate.name = "Gate"
+	_own(gate, model)
 	var label := _make_label(model, Vector3(0, 1.6, 0), 40)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "DOOR"
@@ -53,6 +56,17 @@ func interact(_player: Player) -> void:
 	var label := get_node_or_null("Model/Label")
 	if label:
 		label.queue_free()
-	var tween := create_tween()
-	tween.tween_property($Model, "position:y", -3.2, 1.0).set_ease(Tween.EASE_IN)
-	tween.finished.connect(queue_free)
+	var tween := create_tween().set_parallel(true)
+	var left := get_node_or_null(GATE_LEFT) as Node3D
+	var right := get_node_or_null(GATE_RIGHT) as Node3D
+	var bolt := get_node_or_null(GATE_BOLT) as Node3D
+	if left and right:
+		# Slide each half into the wall beside the doorway.
+		tween.tween_property(left, "position:x", left.position.x - 1.45, 1.4).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(right, "position:x", right.position.x + 1.45, 1.4).set_trans(Tween.TRANS_SINE)
+		if bolt:
+			tween.tween_property(bolt, "position:x", bolt.position.x + 1.45, 1.4).set_trans(Tween.TRANS_SINE)
+	else:
+		tween.tween_property($Model, "position:y", -3.2, 1.0).set_ease(Tween.EASE_IN)
+	# The gate stays (open) as scenery; only its interaction goes away.
+	tween.chain().tween_callback(func() -> void: set_process(false))
