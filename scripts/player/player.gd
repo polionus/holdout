@@ -8,8 +8,9 @@ signal ammo_changed(weapon: WeaponInstance)
 signal perks_changed(perks: Array[String])
 signal prompt_changed(text: String)
 
-const HIP_OFFSET := Vector3(0.22, -0.2, -0.45)
-const AIM_OFFSET := Vector3(0.0, -0.11, -0.35)
+## Mouse sensitivity scales with zoom while aiming, so the view moves at the
+## same speed on screen.
+const ADS_SENSITIVITY_SCALE := true
 
 @export_group("Movement")
 @export var walk_speed := 4.5
@@ -30,7 +31,7 @@ const AIM_OFFSET := Vector3(0.0, -0.11, -0.35)
 @export var melee_cooldown := 0.6
 @export var interact_range := 2.5
 @export var hip_fov := 75.0
-@export var aim_fov := 55.0
+@export var sprint_fov_boost := 6.0
 
 var max_health := 100.0
 var health := 100.0
@@ -42,9 +43,8 @@ var is_dead := false
 var head: Node3D
 var camera: Camera3D
 
-var _weapon_pivot: Node3D
-var _view_model: Node3D
-var _muzzle_light: OmniLight3D
+## Procedural first-person gun animation (and, later, arms).
+var rig: ViewModelRig
 var _audio: AudioStreamPlayer
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _since_hit := 99.0
@@ -54,8 +54,17 @@ var _melee_timer := 0.0
 var _melee_anim := 0.0
 var _reloading := false
 var _reload_timer := 0.0
-var _recoil := 0.0
-var _bob := 0.0
+var _reload_total := 1.0
+## SINGLE reloads: "start", "insert" or "end".
+var _reload_phase := ""
+## Pitch still to recover from recoil, in radians.
+var _recoil_recover := 0.0
+var _since_shot := 99.0
+## Extra spread from sustained fire.
+var _bloom := 0.0
+var _was_on_floor := true
+var _fall_speed := 0.0
+var _cam_bob := 0.0
 var _last_prompt := ""
 
 
@@ -93,15 +102,9 @@ func _build_body() -> void:
 	camera.near = 0.03
 	head.add_child(camera)
 	camera.current = true
-	_weapon_pivot = Node3D.new()
-	_weapon_pivot.position = HIP_OFFSET
-	camera.add_child(_weapon_pivot)
-	_muzzle_light = OmniLight3D.new()
-	_muzzle_light.light_color = Color(1.0, 0.75, 0.4)
-	_muzzle_light.omni_range = 5.0
-	_muzzle_light.light_energy = 0.0
-	_muzzle_light.position = Vector3(0.2, -0.1, -1.0)
-	camera.add_child(_muzzle_light)
+	rig = ViewModelRig.new()
+	rig.name = "ViewModelRig"
+	camera.add_child(rig)
 	_audio = AudioStreamPlayer.new()
 	add_child(_audio)
 
@@ -113,8 +116,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		rotate_y(-motion.relative.x * mouse_sensitivity)
-		head.rotate_x(-motion.relative.y * mouse_sensitivity)
+		var sens := mouse_sensitivity
+		if ADS_SENSITIVITY_SCALE:
+			sens *= tan(deg_to_rad(camera.fov) * 0.5) / tan(deg_to_rad(hip_fov) * 0.5)
+		rotate_y(-motion.relative.x * sens)
+		head.rotate_x(-motion.relative.y * sens)
+		rig.add_look(-motion.relative.x * sens, -motion.relative.y * sens)
 		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-89.0), deg_to_rad(89.0))
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -139,13 +146,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+		_fall_speed = maxf(_fall_speed, -velocity.y)
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = jump_velocity
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	var aiming := is_aiming()
-	var sprinting := Input.is_action_pressed("sprint") and input.y < -0.1 and not aiming
+	var sprinting := Input.is_action_pressed("sprint") and input.y < -0.1 and not aiming and not _reloading
 	var speed := sprint_speed if sprinting else walk_speed
 	if has_perk("fleet_foot"):
 		speed *= 1.15
@@ -158,11 +166,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, speed)
 		velocity.z = move_toward(velocity.z, 0.0, speed)
 	move_and_slide()
+	if is_on_floor() and not _was_on_floor:
+		rig.land(_fall_speed)
+		_fall_speed = 0.0
+	_was_on_floor = is_on_floor()
 
 	_update_health(delta)
 	_update_weapon(delta, sprinting)
 	_update_interaction()
-	_update_view(delta, input.length() > 0.1 and is_on_floor(), sprinting)
+	_update_view(delta, sprinting)
 
 
 func _update_health(delta: float) -> void:
@@ -177,12 +189,15 @@ func _update_weapon(delta: float, sprinting: bool) -> void:
 	_fire_cooldown -= delta
 	_melee_timer -= delta
 	_melee_anim = maxf(0.0, _melee_anim - delta)
-	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
-	_muzzle_light.light_energy = move_toward(_muzzle_light.light_energy, 0.0, delta * 60.0)
+	_since_shot += delta
+	_bloom = move_toward(_bloom, 0.0, delta * (1.5 if _since_shot > 0.15 else 0.3))
+	# Recoil recovery: the view drifts back down part of the way.
+	if _recoil_recover > 0.0 and _since_shot > 0.06:
+		var r := minf(_recoil_recover, delta * maxf(deg_to_rad(4.0), _recoil_recover * 7.0))
+		head.rotation.x -= r
+		_recoil_recover -= r
 	if _reloading:
-		_reload_timer -= delta
-		if _reload_timer <= 0.0:
-			_finish_reload()
+		_update_reload(delta)
 
 	if Input.is_action_just_pressed("melee") and _melee_timer <= 0.0:
 		_melee()
@@ -193,11 +208,18 @@ func _update_weapon(delta: float, sprinting: bool) -> void:
 	if Input.is_action_just_pressed("reload"):
 		start_reload()
 	var trigger := Input.is_action_pressed("fire") if w.data.automatic else Input.is_action_just_pressed("fire")
-	if trigger and not sprinting and not _reloading and _fire_cooldown <= 0.0 and _melee_anim <= 0.0:
-		if w.mag > 0:
-			_fire(w)
-		elif w.reserve > 0:
-			start_reload()
+	if not trigger or sprinting or _fire_cooldown > 0.0 or _melee_anim > 0.0 or not rig.is_ready():
+		return
+	if _reloading:
+		# Rounds loaded one at a time: firing stops loading.
+		if w.data.reload_style == WeaponData.ReloadStyle.SINGLE and w.mag > 0:
+			_end_single_reload()
+			_fire_cooldown = 0.12
+		return
+	if w.mag > 0:
+		_fire(w)
+	elif w.reserve > 0:
+		start_reload()
 
 
 func _update_interaction() -> void:
@@ -219,28 +241,48 @@ func _update_interaction() -> void:
 		target.interact(self)
 
 
-func _update_view(delta: float, moving: bool, sprinting: bool) -> void:
-	var aiming := is_aiming()
-	camera.fov = lerpf(camera.fov, aim_fov if aiming else hip_fov, minf(1.0, delta * 12.0))
-	if moving:
-		_bob += delta * (11.0 if sprinting else 7.0)
-	var bob := Vector3(sin(_bob) * 0.012, absf(cos(_bob)) * 0.015, 0.0) * (0.25 if aiming else 1.0)
-	var target := (AIM_OFFSET if aiming else HIP_OFFSET) + bob
-	target.z += _recoil * 0.08
-	if _reloading:
-		target.y -= 0.12
-	var rot := Vector3(_recoil * 0.15, 0.0, 0.0)
-	if _reloading:
-		rot.z = 0.5
-	if sprinting:
-		rot.y = 0.6
-		target += Vector3(-0.05, -0.04, 0.0)
-	if _melee_anim > 0.0:
-		rot = Vector3(-0.5, 0.9, 0.3)
-		target += Vector3(-0.1, 0.0, -0.15)
-	var t := minf(1.0, delta * 14.0)
-	_weapon_pivot.position = _weapon_pivot.position.lerp(target, t)
-	_weapon_pivot.rotation = _weapon_pivot.rotation.lerp(rot, t)
+func _update_view(delta: float, sprinting: bool) -> void:
+	var w := current_weapon()
+	var horizontal := Vector2(velocity.x, velocity.z).length()
+	# Wall check, so the gun pulls back instead of clipping into walls.
+	var obstruction := 0.0
+	if w:
+		var space := get_world_3d().direct_space_state
+		var origin := camera.global_position
+		var q := PhysicsRayQueryParameters3D.create(origin, origin - camera.global_transform.basis.z * 0.9, 1)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			obstruction = clampf((0.9 - origin.distance_to(hit["position"])) / 0.45, 0.0, 1.0)
+	rig.update(delta, {
+		"aiming": is_aiming(), "speed": horizontal, "sprinting": sprinting,
+		"on_floor": is_on_floor(), "obstruction": obstruction,
+	})
+	var target_fov := hip_fov
+	if w:
+		target_fov = lerpf(hip_fov, w.data.aim_fov, ViewModelRig._ease(rig.aim_blend))
+	if sprinting and horizontal > 1.0:
+		target_fov += sprint_fov_boost
+	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 14.0))
+	# Subtle camera bob and roll; kicks from the rig.
+	if is_on_floor() and horizontal > 0.5:
+		_cam_bob += delta * (5.0 + horizontal * 1.15)
+	var bob_scale := clampf(horizontal / 7.0, 0.0, 1.0) * (1.0 - rig.aim_blend * 0.8)
+	camera.position = Vector3(0.0, -absf(sin(_cam_bob)) * 0.025 * bob_scale, 0.0)
+	var strafe := (global_transform.basis.inverse() * velocity).x
+	var kick := rig.camera_kick()
+	camera.rotation = Vector3(kick.x, kick.y, kick.z - strafe * 0.0035 + sin(_cam_bob) * 0.004 * bob_scale)
+
+
+## Current spread in degrees, for the HUD crosshair and firing.
+func current_spread() -> float:
+	var w := current_weapon()
+	if w == null:
+		return 0.0
+	var horizontal := Vector2(velocity.x, velocity.z).length()
+	var s := w.data.spread_degrees * (1.0 + clampf(horizontal / walk_speed, 0.0, 1.5) * 0.6 + _bloom)
+	if not is_on_floor():
+		s *= 1.8
+	return s * lerpf(1.0, 0.3, rig.aim_blend)
 
 
 # --- Combat -----------------------------------------------------------------
@@ -249,13 +291,20 @@ func is_aiming() -> bool:
 	return Input.is_action_pressed("aim") and not _reloading and current_weapon() != null and not is_dead
 
 
+## True when a scoped weapon is fully aimed (the HUD shows the scope).
+func is_scoped() -> bool:
+	var w := current_weapon()
+	return w != null and w.data.scope_overlay and rig.aim_blend > 0.97
+
+
 func _fire(w: WeaponInstance) -> void:
 	w.mag -= 1
 	_fire_cooldown = 1.0 / w.fire_rate(has_perk("rapid_fire"))
 	var space := get_world_3d().direct_space_state
 	var cam_basis := camera.global_transform.basis
 	var origin := camera.global_position
-	var spread := w.data.spread_degrees * (0.3 if is_aiming() else 1.0)
+	var spread := current_spread()
+	var muzzle := rig.muzzle_position()
 	for i in w.data.pellets:
 		var dir := -cam_basis.z
 		dir = dir.rotated(cam_basis.x, deg_to_rad(randf_range(-spread, spread)))
@@ -263,6 +312,9 @@ func _fire(w: WeaponInstance) -> void:
 		var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * w.data.max_range, 1 | 4)
 		query.exclude = [get_rid()]
 		var hit := space.intersect_ray(query)
+		var end: Vector3 = origin + dir * minf(w.data.max_range, 60.0) if hit.is_empty() else hit["position"]
+		if i < 3 and randf() < (0.5 if w.data.pellets > 1 else 0.85):
+			Effects.tracer(get_tree().current_scene, muzzle, end)
 		if hit.is_empty():
 			continue
 		var zombie := hit["collider"] as Zombie
@@ -270,9 +322,16 @@ func _fire(w: WeaponInstance) -> void:
 			zombie.take_hit(w.damage(), hit["position"], w.data.headshot_multiplier, false)
 		else:
 			Effects.impact(get_tree().current_scene, hit["position"], hit["normal"])
-	_recoil = minf(_recoil + w.data.recoil, 1.0)
-	head.rotation.x = minf(head.rotation.x + deg_to_rad(w.data.recoil * 2.0), deg_to_rad(89.0))
-	_muzzle_light.light_energy = 3.0
+	# Camera recoil: climbs, drifts sideways, and partly recovers.
+	var climb := deg_to_rad(w.data.recoil * 3.2) * (0.75 if is_aiming() else 1.0)
+	var before := head.rotation.x
+	head.rotation.x = minf(head.rotation.x + climb, deg_to_rad(89.0))
+	_recoil_recover += (head.rotation.x - before) * 0.65
+	rotate_y(deg_to_rad(randf_range(-1.0, 1.0) * w.data.recoil * 1.2))
+	_since_shot = 0.0
+	_bloom = minf(_bloom + w.data.recoil * 0.6, 2.0)
+	rig.fire()
+	_eject_shell(w)
 	if w.data.fire_sound:
 		_audio.stream = w.data.fire_sound
 		_audio.play()
@@ -285,6 +344,7 @@ func _melee() -> void:
 	_melee_timer = melee_cooldown
 	_melee_anim = 0.25
 	_cancel_reload()
+	rig.melee()
 	var best: Zombie = null
 	var best_dist := melee_range
 	var forward := -global_transform.basis.z
@@ -307,14 +367,62 @@ func start_reload() -> void:
 	if w == null or _reloading or w.mag >= w.mag_size() or w.reserve <= 0:
 		return
 	_reloading = true
-	_reload_timer = w.data.reload_time * (0.5 if has_perk("quick_hands") else 1.0)
+	var speed := 0.5 if has_perk("quick_hands") else 1.0
+	if w.data.reload_style == WeaponData.ReloadStyle.SINGLE:
+		_reload_phase = "start"
+		_reload_timer = w.data.reload_time * 0.5 * speed
+		rig.set_single_loading(true)
+	else:
+		_reload_phase = ""
+		_reload_total = w.data.reload_time * speed
+		_reload_timer = _reload_total
+		rig.start_reload()
 	if w.data.reload_sound:
 		_audio.stream = w.data.reload_sound
 		_audio.play()
 
 
+func _update_reload(delta: float) -> void:
+	var w := current_weapon()
+	if w == null:
+		_cancel_reload()
+		return
+	_reload_timer -= delta
+	if w.data.reload_style == WeaponData.ReloadStyle.MAGAZINE:
+		rig.set_reload_progress(1.0 - _reload_timer / maxf(_reload_total, 0.01))
+		if _reload_timer <= 0.0:
+			_finish_reload()
+		return
+	if _reload_timer > 0.0:
+		return
+	var speed := 0.5 if has_perk("quick_hands") else 1.0
+	match _reload_phase:
+		"start", "insert":
+			if _reload_phase == "insert":
+				w.mag += 1
+				w.reserve -= 1
+				rig.insert_round()
+				ammo_changed.emit(w)
+			if w.mag >= w.mag_size() or w.reserve <= 0:
+				_end_single_reload()
+			else:
+				_reload_phase = "insert"
+				_reload_timer = w.data.insert_time * speed
+		"end":
+			_reloading = false
+			_reload_phase = ""
+
+
+func _end_single_reload() -> void:
+	rig.set_single_loading(false)
+	var w := current_weapon()
+	_reload_phase = "end"
+	_reload_timer = (w.data.reload_time * 0.3 if w else 0.3) * (0.5 if has_perk("quick_hands") else 1.0)
+
+
 func _finish_reload() -> void:
 	_reloading = false
+	rig.end_reload()
 	var w := current_weapon()
 	if w == null:
 		return
@@ -326,6 +434,25 @@ func _finish_reload() -> void:
 
 func _cancel_reload() -> void:
 	_reloading = false
+	_reload_phase = ""
+	if rig:
+		rig.end_reload()
+		rig.set_single_loading(false)
+
+
+func _eject_shell(w: WeaponInstance) -> void:
+	var kind := "shotgun" if w.data.pellets > 1 else ("pistol" if w.data.placeholder_length < 0.35 else "rifle")
+	var right := camera.global_transform.basis.x
+	var up := camera.global_transform.basis.y
+	var back := camera.global_transform.basis.z
+	var v := right * randf_range(1.6, 2.4) + up * randf_range(1.2, 2.0) + back * randf_range(-0.2, 0.4) + velocity
+	if w.data.cycle != WeaponData.Cycle.NONE:
+		# Pump and bolt guns throw the case when they cycle.
+		get_tree().create_timer(0.3).timeout.connect(func():
+			if is_instance_valid(rig):
+				Effects.shell_casing(get_tree().current_scene, rig.eject_position(), v, kind))
+	else:
+		Effects.shell_casing(get_tree().current_scene, rig.eject_position(), v, kind)
 
 
 func take_damage(amount: float) -> void:
@@ -355,7 +482,7 @@ func _go_down() -> void:
 	var tween := create_tween()
 	tween.tween_property(head, "position:y", 0.3, 0.8)
 	tween.parallel().tween_property(head, "rotation:z", 1.2, 0.8)
-	_weapon_pivot.visible = false
+	rig.visible = false
 	Game.end_game()
 
 
@@ -429,13 +556,8 @@ func switch_weapon(index: int) -> void:
 func _equip() -> void:
 	_cancel_reload()
 	_fire_cooldown = 0.25
-	if _view_model:
-		_view_model.queue_free()
-		_view_model = null
 	var w := current_weapon()
-	if w:
-		_view_model = WeaponVisuals.make_view_model(w)
-		_weapon_pivot.add_child(_view_model)
+	rig.equip(w)
 	weapon_changed.emit(w)
 	ammo_changed.emit(w)
 

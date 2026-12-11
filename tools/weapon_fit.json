@@ -1,0 +1,12 @@
+{
+  "_doc": "Per-weapon fitting hints for tools/import_weapons.gd. length: real overall length in metres. kind: pistol or long. grip/left: where the right and left hands sit, as a fraction of the length from the back. Optional: rotation (extra degrees, XYZ, applied after the automatic orientation), flip (true if the muzzle came out backwards), sight_height (metres above the bore, overrides the automatic front-sight height), hip (camera-space hip position), eye (eye to rear sight distance when aiming), right_offset/left_offset (metres, view-model space).",
+  "p9":       {"length": 0.194, "kind": "pistol", "grip": 0.22, "left": 0.2},
+  "ranger":   {"length": 0.97,  "kind": "long",   "grip": 0.3,  "left": 0.6},
+  "hornet":   {"length": 0.68,  "kind": "long",   "grip": 0.38, "left": 0.62},
+  "sentinel": {"length": 0.943, "kind": "long",   "grip": 0.31, "left": 0.6},
+  "longbow":  {"length": 1.118, "kind": "long",   "grip": 0.27, "left": 0.58},
+  "reaper":   {"length": 1.04,  "kind": "long",   "grip": 0.36, "left": 0.56},
+  "howler":   {"length": 0.27,  "kind": "pistol", "grip": 0.25, "left": 0.22},
+  "thrasher": {"length": 0.8,   "kind": "long",   "grip": 0.33, "left": 0.6},
+  "raptor":   {"length": 1.124, "kind": "long",   "grip": 0.3,  "left": 0.55}
+}

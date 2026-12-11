@@ -14,5 +14,7 @@ magazine_size = 30
 reserve_ammo = 150
 reload_time = 2.0
 recoil = 0.08
+aim_fov = 58.0
+aim_time = 0.16
 upgraded_name = "Hornet Swarm"
 placeholder_length = 0.4

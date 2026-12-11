@@ -12,9 +12,10 @@ more numerous, tougher and faster every round. The map is a walled compound at
 night, built from Poly Haven's CC0 props and 4K textures, lit with real-time
 global illumination (SDFGI) and volumetric fog.
 
-**Status:** in development. The map and lighting are done; first-person hands,
-real gun models and realistic zombies are next (zombies and guns are still
-placeholders).
+**Status:** in development. The map, lighting and weapon handling are done.
+Real gun and arm models are chosen and the import pipeline is ready (see
+[ASSETS.md](ASSETS.md)); realistic zombies come next. Until the models are
+downloaded, guns and zombies are placeholders.
 
 ## Run it
 
@@ -81,6 +82,13 @@ The choice is saved in Godot's user data folder (`settings.cfg`).
   | Fleet Foot | 2000 | +15% speed |
   | Pack Mule | 4000 | A third weapon slot |
 
+- **Weapon handling:** guns sway with the view, bob with your steps, kick
+  and climb when fired (the view partly settles back), and pull back near
+  walls. Aiming zooms per weapon and slows the mouse to match. Spread grows
+  while moving, jumping and firing; the crosshair shows it. The Ranger 12 is
+  a pump-action that loads shells one at a time (fire to stop loading), the
+  Raptor is a bolt-action with a scope. Muzzle flashes light the room,
+  tracers streak out, and spent cases bounce on the floor.
 - **Arc Forge** (workshop, 5000): hand over the weapon you're holding and
   collect it 4 s later, upgraded (2.5× damage, 1.5× magazine, 2× reserve,
   new name). Collect it within 15 s or the forge keeps it.
@@ -98,6 +106,9 @@ assets/environment/         Poly Haven textures, props and sky (CC0)
 scripts/autoload/game.gd    points, rounds, zones, perk table, input map
 scripts/world/round_manager.gd   round scaling formulas
 scripts/world/graphics_settings.gd   quality presets
+scripts/player/view_model_rig.gd     procedural gun animation (sway, recoil, reloads)
+scripts/player/first_person_arms.gd  arms placed on the gun by IK
+tools/weapon_fit.json       real lengths and hand positions for each gun
 ```
 
 To add a perk, add an entry to `perk_info` in `game.gd` and give the effect a
@@ -125,6 +136,10 @@ rebuilt from code:
 | `tools/screenshots.gd` | Renders fixed views to PNGs (needs a GPU) |
 | `tools/benchmark.gd` | Measures each graphics preset (needs a GPU) |
 | `tools/check_props.gd` | Prints every prop's size, to catch badly scaled models |
+| `tools/unpack_downloads.py` | Unzips Sketchfab downloads from `downloads/` into `assets/` and shrinks textures to 2K |
+| `tools/import_weapons.gd` | Fits gun models (orientation, real size, muzzle, sights, hand positions) and the arms rig |
+| `tools/viewmodel_shots.gd` | Renders each gun in first person: hip, aimed, firing, reloading, sprinting |
+| `tools/test_arms_ik.gd` | Checks the arm IK on a test skeleton |
 
 ```bash
 godot --headless --path . --import

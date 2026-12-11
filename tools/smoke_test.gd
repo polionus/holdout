@@ -18,6 +18,14 @@ func _check(cond: bool, what: String) -> void:
 		_failures += 1
 
 
+func _count_shells(n: Node) -> int:
+	var c := 0
+	for child in n.get_children():
+		if child.get_script() and child.get_script().resource_path.ends_with("shell_casing.gd"):
+			c += 1
+	return c
+
+
 func _wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
@@ -110,6 +118,41 @@ func _run() -> void:
 	forge.interact(player)
 	var w = player.current_weapon()
 	_check(w != null and w.upgraded and w.display_name() != name_before, "forge returns upgraded weapon (%s -> %s)" % [name_before, w.display_name() if w else "none"])
+
+	print("Weapon handling")
+	# The player's physics is paused in this test, so drive the parts directly.
+	player.give_weapon(_game.get_weapon("ranger"))
+	var rig = player.rig
+	for i in 10:
+		rig.update(0.05, {})
+	_check(rig.weapon != null and rig.weapon.data.id == "ranger" and rig.is_ready(), "weapon switch lowers and raises the new gun")
+	var rw = player.current_weapon()
+	var mag0: int = rw.mag
+	var shells0 := _count_shells(main)
+	player._fire(rw)
+	await _wait(0.5)
+	_check(rw.mag == mag0 - 1, "firing uses a round")
+	_check(_count_shells(main) > shells0, "firing ejects a shell casing")
+	rw.mag = 0
+	rw.reserve = 10
+	player.start_reload()
+	var loaded := []
+	for i in 40:
+		player._update_reload(0.1)
+		loaded.append(rw.mag)
+	_check(loaded.has(1) and loaded.has(2) and rw.mag == rw.mag_size(), "shotgun loads one shell at a time (%s)" % [loaded.slice(0, 12)])
+	rw.mag = 0
+	rw.reserve = 10
+	player._reloading = false
+	player.start_reload()
+	for i in 16:
+		player._update_reload(0.1)
+	var partial: int = rw.mag
+	player._end_single_reload()
+	for i in 10:
+		player._update_reload(0.1)
+	_check(partial > 0 and partial < rw.mag_size() and rw.mag == partial and not player._reloading, "firing can stop a shell-by-shell reload (%d loaded)" % partial)
+	_check(player.current_spread() > 0.0, "spread is reported for the crosshair")
 
 	print("Death")
 	ix.get_node("Perk_SecondWind").interact(player)

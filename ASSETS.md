@@ -10,7 +10,7 @@ CC-BY licenses require attribution.
 | What | Source | License | Account |
 |---|---|---|---|
 | Zombie characters and animations | [Mixamo](https://www.mixamo.com) | Free for use in games; you can't redistribute the raw files | Adobe (free) |
-| Guns | [Sketchfab](https://sketchfab.com), filtered to *Downloadable* + CC-BY or CC0 | per model | Sketchfab (free) |
+| Arms and guns (list in section 2) | [Sketchfab](https://sketchfab.com) | CC-BY | Sketchfab (free) |
 | Wall/floor textures (**done**) | [Poly Haven](https://polyhaven.com/textures), [ambientCG](https://ambientcg.com) | CC0 | none |
 | Night sky HDRI (**done**) | [Poly Haven HDRIs](https://polyhaven.com/hdris) | CC0 | none |
 | Props (**done**) | [Poly Haven models](https://polyhaven.com/models) | CC0 | none |
@@ -62,24 +62,55 @@ actions `walk`, `run`, `attack` and `death`; the zombie matches names by
 substring, so `Zombie Walk` also works. Add that `.glb` to Model Variants and
 leave the Animation resource slots empty.
 
-## 2. Weapons (Sketchfab)
+## 2. Arms and weapons (Sketchfab)
 
-For each weapon in `data/weapons/` (p9, ranger, hornet, sentinel, longbow,
-reaper, howler, thrasher, raptor):
+All ten models below are free on Sketchfab under **CC-BY** (credit the
+author), so they can live in this public repository. You need a free
+Sketchfab account to download.
 
-1. On Sketchfab, search for something similar (for example "pistol", "pump
-   shotgun", "smg", "assault rifle", "dmr", "lmg", "revolver", "auto shotgun",
-   "bolt action sniper"). Filter to **Downloadable** and the **CC-BY** or
-   **CC0** license, and prefer models under ~20k triangles.
-2. Download the **glTF** version and unzip it into `assets/weapons/<id>/`.
-3. Open `data/weapons/<id>.tres` in the Inspector → **Presentation**:
-   - **View Model** and **World Model**: drag in the `.gltf`/`.glb`.
-   - Tune **View Model Offset / Rotation Degrees / Scale** until it sits
-     right in first person. The barrel should point down **-Z**.
-4. Add the author and URL to `CREDITS.md`.
+**For each link:** open it → **Download 3D Model** (under the viewer) →
+**glTF** (the *Autoconverted format* row) → save the `.zip` into
+`downloads/` in this project folder (create it; git ignores it). Don't unzip
+or rename anything. Then tell Claude, which unpacks them into
+`assets/weapons/<id>/`, fits each gun to the hands, and credits the authors.
 
-Optional: free first-person arms are rare. Search Sketchfab for "fps arms
-rigged" (CC-BY). Without arms the floating guns look fine for a prototype.
+| In game | Model | Author | Link |
+|---|---|---|---|
+| First-person arms | Rigged FPS Arms (leather gloves, jacket) | RafaP, from DJMaesen | https://sketchfab.com/3d-models/rigged-fps-arms-6b1cde4746774b7893513f84cac7a866 |
+| P9 Sidearm | Heckler & Koch USP Pistol | Urpo | https://sketchfab.com/3d-models/heckler-koch-usp-pistol-972e3643000246e8959a6df509557bcc |
+| Ranger 12 | Remington 870 Police Magnum | 8sianDude | https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb |
+| Hornet SMG | MP5 Submachine Gun | Rotuma | https://sketchfab.com/3d-models/mp5-submachine-gun-a73b61932a0e4eecb5db5c63c158aa24 |
+| Sentinel Rifle | AK74M Assault Rifle | creationwasteland | https://sketchfab.com/3d-models/ak74m-assault-rifle-8eea0d04d81b4476bb36bf7e6cfc389c |
+| Longbow DMR | Battle-Worn M14 Rifle | A Rem | https://sketchfab.com/3d-models/battle-worn-m14-rifle-108f19f0f641425daa3a55e54639188e |
+| Reaper LMG | M249 Machine Gun | Kendrick Russell | https://sketchfab.com/3d-models/m249-machine-gun-bf0105376a2d4c37926f3ce95316460d |
+| Howler .50 | Desert Eagle | ELIZION | https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95 |
+| Thrasher Auto-Shotgun | KOMRAD 12 Saiga 12 | Danya | https://sketchfab.com/3d-models/komrad-12-saiga-12-2bd3f94f5ba34188a7dfb02fe45445c1 |
+| Raptor Bolt Sniper | M40A3 Sniper Rifle | Observer3D | https://sketchfab.com/3d-models/m40a3-sniper-rifle-861c37a0373e4362b964ff526fc620c4 |
+
+The downloads total about 400 MB, mostly 4K textures; the import step scales
+them to what the game needs. If a link stops working, the backup arms are
+DJMaesen's rigged
+[fps arms](https://sketchfab.com/3d-models/fps-arms-08ec4403a47645d8ad80633abf13d39d)
+(fingerless gloves); for a gun, search Sketchfab with the *Downloadable* filter
+and the CC-BY license, and drop in any model of the same type.
+
+Once the zips are in `downloads/`, the import is three commands (Claude can
+run them for you):
+
+```bash
+python3 tools/unpack_downloads.py
+godot --headless --path . --import
+godot --headless --path . --script res://tools/import_weapons.gd
+```
+
+Fine-tune a gun's fit in `tools/weapon_fit.json` (its comment lists every
+option) and rerun the last command; check it with
+`godot --path . --script res://tools/viewmodel_shots.gd -- <folder> <id>`.
+
+How it fits together: the arms are posed by inverse kinematics onto two
+points on each gun (the grip and the front hand position), and all motion
+(sway, bob, recoil, reload, aiming) is procedural, so any gun works with the
+same arms.
 
 ## 3. Map surfaces, sky and props (done)
 

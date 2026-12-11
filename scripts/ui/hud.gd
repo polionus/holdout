@@ -11,6 +11,8 @@ var _message_label: Label
 var _perk_row: HBoxContainer
 var _vignette: ColorRect
 var _crosshair: Control
+var _cross_bars: Array[ColorRect] = []
+var _scope: ColorRect
 var _game_over: ColorRect
 var _game_over_label: Label
 var _message_time := 0.0
@@ -53,13 +55,25 @@ func _ready() -> void:
 	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_crosshair)
 	_place(_crosshair, 0.5, 0.5, 0.5, 0.5, 0, 0, 0, 0)
-	for r: Rect2 in [Rect2(-1, -14, 2, 8), Rect2(-1, 6, 2, 8), Rect2(-14, -1, 8, 2), Rect2(6, -1, 8, 2)]:
+	# Four bars; their gap follows the weapon's current spread.
+	for i in 4:
 		var bar := ColorRect.new()
-		bar.position = r.position
-		bar.size = r.size
+		bar.size = Vector2(2, 9) if i < 2 else Vector2(9, 2)
 		bar.color = Color(1, 1, 1, 0.85)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_crosshair.add_child(bar)
+		_cross_bars.append(bar)
+	_layout_crosshair(6.0)
+
+	_scope = ColorRect.new()
+	_scope.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/scope.gdshader")
+	_scope.material = sm
+	_scope.visible = false
+	root.add_child(_scope)
+	root.move_child(_scope, 0)
 
 	_game_over = ColorRect.new()
 	_game_over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -98,6 +112,20 @@ func _process(delta: float) -> void:
 	_crosshair.modulate = Color(1, 0.2, 0.2) if _hitmarker > 0.0 else Color(1, 1, 1)
 	if _player:
 		_crosshair.visible = not _player.is_aiming() and not _player.is_dead
+		_scope.visible = _player.is_scoped() and not _player.is_dead
+		if _crosshair.visible:
+			# Spread angle to pixels at the current field of view.
+			var cam := _player.camera
+			var half := tan(deg_to_rad(cam.fov) * 0.5)
+			var px := tan(deg_to_rad(_player.current_spread())) / half * get_viewport().get_visible_rect().size.y * 0.5
+			_layout_crosshair(clampf(px, 4.0, 90.0))
+
+
+func _layout_crosshair(gap: float) -> void:
+	_cross_bars[0].position = Vector2(-1, -gap - 9)
+	_cross_bars[1].position = Vector2(-1, gap)
+	_cross_bars[2].position = Vector2(-gap - 9, -1)
+	_cross_bars[3].position = Vector2(gap, -1)
 
 
 func show_message(text: String) -> void:

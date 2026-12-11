@@ -7,3 +7,6 @@
 
 # Mixamo files may not be redistributed. Download them yourself (see ASSETS.md).
 assets/zombies/
+
+# Raw downloads; tools/import_weapons.gd unpacks them into assets/weapons/.
+downloads/

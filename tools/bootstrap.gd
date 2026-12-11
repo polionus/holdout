@@ -48,6 +48,22 @@ const WEAPONS := [
 		"box_weight": 0.6, "placeholder_color": Color(0.2, 0.17, 0.12), "placeholder_length": 0.9},
 ]
 
+## Handling values, applied to the weapon files every run (other fields are
+## only set when a file is first created). cycle: 0 none, 1 pump, 2 bolt.
+## reload_style: 0 magazine, 1 one round at a time.
+const HANDLING := {
+	"p9": {"aim_fov": 60.0, "aim_time": 0.14},
+	"ranger": {"cycle": 1, "reload_style": 1, "reload_time": 1.0, "insert_time": 0.42, "aim_fov": 60.0, "aim_time": 0.2},
+	"hornet": {"aim_fov": 58.0, "aim_time": 0.16},
+	"sentinel": {"aim_fov": 50.0, "aim_time": 0.2},
+	"longbow": {"aim_fov": 40.0, "aim_time": 0.24},
+	"reaper": {"aim_fov": 55.0, "aim_time": 0.32},
+	"howler": {"aim_fov": 58.0, "aim_time": 0.18},
+	"thrasher": {"aim_fov": 60.0, "aim_time": 0.22},
+	"raptor": {"cycle": 2, "aim_fov": 18.0, "aim_time": 0.32, "scope_overlay": true},
+}
+
+
 func _initialize() -> void:
 	for d in ["res://data/weapons", "res://materials", "res://scenes/prefabs"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(d))
@@ -70,11 +86,15 @@ func _make_weapons() -> void:
 	var script := load("res://scripts/weapons/weapon_data.gd")
 	for entry: Dictionary in WEAPONS:
 		var path := "res://data/weapons/%s.tres" % entry["id"]
+		var w: Resource
 		if FileAccess.file_exists(path):
-			continue
-		var w: Resource = script.new()
-		for key: String in entry:
-			w.set(key, entry[key])
+			w = load(path)
+		else:
+			w = script.new()
+			for key: String in entry:
+				w.set(key, entry[key])
+		for key: String in HANDLING.get(entry["id"], {}):
+			w.set(key, HANDLING[entry["id"]][key])
 		_save(w, path)
 
 
